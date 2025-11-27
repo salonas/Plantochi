@@ -1,0 +1,582 @@
+[
+    {
+        "id": "tab_plantochi_master",
+        "type": "tab",
+        "label": "Plantochi Maestro",
+        "disabled": false,
+        "info": ""
+    },
+    {
+        "id": "grp_backend",
+        "type": "group",
+        "z": "tab_plantochi_master",
+        "name": "Backend MQTT y Base de Datos",
+        "style": {
+            "stroke": "#929292",
+            "fill": "#e3e3e3",
+            "label": true
+        },
+        "nodes": [
+            "mqtt_in_esp",
+            "json_parser",
+            "func_prep_sql",
+            "mysql_node",
+            "func_tamagotchi",
+            "ui_plantochi",
+            "ui_gauge_temp",
+            "ui_gauge_hum",
+            "ui_btn_regar",
+            "mqtt_out_esp",
+            "func_log_accion",
+            "mysql_node_log"
+        ],
+        "x": 60,
+        "y": 60,
+        "w": 1050,
+        "h": 460
+    },
+    {
+        "id": "grp_api",
+        "type": "group",
+        "z": "tab_plantochi_master",
+        "name": "API para React Web (Con Fix Riego)",
+        "style": {
+            "stroke": "#3f93cf",
+            "fill": "#eef7fa",
+            "label": true
+        },
+        "nodes": [
+            "http_in_status",
+            "db_get_latest",
+            "mysql_node_api",
+            "func_format_api",
+            "http_response_api",
+            "http_in_water",
+            "change_regar_fix",
+            "mqtt_out_water_api",
+            "func_cors_header",
+            "func_water_log_api"
+        ],
+        "x": 60,
+        "y": 560,
+        "w": 1050,
+        "h": 300
+    },
+    {
+        "id": "mqtt_in_esp",
+        "type": "mqtt in",
+        "z": "tab_plantochi_master",
+        "g": "grp_backend",
+        "name": "Recibir Estado",
+        "topic": "plantochi/estado",
+        "qos": "0",
+        "datatype": "auto",
+        "broker": "mqtt_azure",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 170,
+        "y": 140,
+        "wires": [
+            [
+                "json_parser"
+            ]
+        ]
+    },
+    {
+        "id": "json_parser",
+        "type": "json",
+        "z": "tab_plantochi_master",
+        "g": "grp_backend",
+        "name": "",
+        "property": "payload",
+        "action": "",
+        "pretty": false,
+        "x": 350,
+        "y": 140,
+        "wires": [
+            [
+                "func_prep_sql",
+                "func_tamagotchi",
+                "ui_gauge_temp",
+                "ui_gauge_hum"
+            ]
+        ]
+    },
+    {
+        "id": "func_prep_sql",
+        "type": "function",
+        "z": "tab_plantochi_master",
+        "g": "grp_backend",
+        "name": "SQL Lecturas",
+        "func": "// INSERTAR EN TABLA LECTURAS\nvar s = msg.payload.suelo;\nvar p = msg.payload.pulsador;\nvar t = msg.payload.temperatura;\nvar h = msg.payload.humedad;\nvar n = msg.payload.nivel_agua;\n\nmsg.topic = \"INSERT INTO lecturas (suelo, pulsador, temperatura, humedad, nivel_agua) VALUES (?, ?, ?, ?, ?)\";\nmsg.payload = [s, p, t, h, n];\n\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 560,
+        "y": 100,
+        "wires": [
+            [
+                "mysql_node"
+            ]
+        ]
+    },
+    {
+        "id": "mysql_node",
+        "type": "mysql",
+        "z": "tab_plantochi_master",
+        "g": "grp_backend",
+        "mydb": "db_config_salonas",
+        "name": "Insertar DB",
+        "x": 810,
+        "y": 100,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "func_tamagotchi",
+        "type": "function",
+        "z": "tab_plantochi_master",
+        "g": "grp_backend",
+        "name": "Lógica Dashboard",
+        "func": "var suelo = msg.payload.suelo;\nvar tanque = msg.payload.nivel_agua;\n\nvar estado = \"\";\nvar color = \"\";\nvar icono = \"\";\nvar frase = \"\";\n\nif (tanque == 0) {\n    estado = \"CRÍTICO\";\n    color = \"#e74c3c\"; \n    icono = \"☠️\"; \n    frase = \"¡TANQUE VACÍO!\";\n} else if (suelo > 800) {\n    estado = \"SEDIENTO\";\n    color = \"#e67e22\"; \n    icono = \"🥵\"; \n    frase = \"¡Agua por favor!\";\n} else if (suelo < 350) {\n    estado = \"AHOGADO\";\n    color = \"#3498db\"; \n    icono = \"🤢\"; \n    frase = \"¡Me ahogo!\";\n} else {\n    estado = \"FELIZ\";\n    color = \"#2ecc71\"; \n    icono = \"🌿\"; \n    frase = \"Estoy genial :D\";\n}\n\nmsg.ui_control = {\n    estado: estado,\n    color: color,\n    icono: icono,\n    frase: frase\n};\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 570,
+        "y": 200,
+        "wires": [
+            [
+                "ui_plantochi"
+            ]
+        ]
+    },
+    {
+        "id": "ui_plantochi",
+        "type": "ui_template",
+        "z": "tab_plantochi_master",
+        "g": "grp_backend",
+        "group": "group_main",
+        "name": "Plantochi Face",
+        "order": 1,
+        "width": "6",
+        "height": "5",
+        "format": "<div style=\"text-align: center; padding: 20px;\">\n    <div style=\"\n        width: 120px;\n        height: 120px;\n        background-color: {{msg.ui_control.color}};\n        border-radius: 50%;\n        margin: 0 auto;\n        display: flex;\n        align-items: center;\n        justify-content: center;\n        font-size: 60px;\n        box-shadow: 0 5px 15px rgba(0,0,0,0.2);\">\n        {{msg.ui_control.icono}}\n    </div>\n    <h2 style=\"color: {{msg.ui_control.color}};\">{{msg.ui_control.estado}}</h2>\n    <p>{{msg.ui_control.frase}}</p>\n</div>",
+        "storeOutMessages": true,
+        "fwdInMessages": true,
+        "resendOnRefresh": true,
+        "templateScope": "local",
+        "className": "",
+        "x": 820,
+        "y": 200,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "ui_gauge_temp",
+        "type": "ui_gauge",
+        "z": "tab_plantochi_master",
+        "g": "grp_backend",
+        "name": "Temperatura",
+        "group": "group_stats",
+        "order": 1,
+        "width": 0,
+        "height": 0,
+        "gtype": "gage",
+        "title": "Temp",
+        "label": "°C",
+        "format": "{{payload.temperatura}}",
+        "min": 0,
+        "max": "50",
+        "colors": ["#00b500","#e6e600","#ca3838"],
+        "seg1": "",
+        "seg2": "",
+        "className": "",
+        "x": 550,
+        "y": 260,
+        "wires": []
+    },
+    {
+        "id": "ui_gauge_hum",
+        "type": "ui_gauge",
+        "z": "tab_plantochi_master",
+        "g": "grp_backend",
+        "name": "Humedad",
+        "group": "group_stats",
+        "order": 2,
+        "width": 0,
+        "height": 0,
+        "gtype": "gage",
+        "title": "Humedad",
+        "label": "%",
+        "format": "{{payload.humedad}}",
+        "min": 0,
+        "max": "100",
+        "colors": ["#00b500","#e6e600","#ca3838"],
+        "seg1": "",
+        "seg2": "",
+        "className": "",
+        "x": 540,
+        "y": 320,
+        "wires": []
+    },
+    {
+        "id": "ui_btn_regar",
+        "type": "ui_button",
+        "z": "tab_plantochi_master",
+        "g": "grp_backend",
+        "name": "REGAR (Dashboard)",
+        "group": "group_control",
+        "order": 1,
+        "width": 0,
+        "height": 0,
+        "passthru": false,
+        "label": "REGAR PLANTA",
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "",
+        "payload": "REGAR",
+        "payloadType": "str",
+        "topic": "plantochi/ordenes",
+        "topicType": "str",
+        "x": 190,
+        "y": 420,
+        "wires": [
+            [
+                "mqtt_out_esp",
+                "func_log_accion"
+            ]
+        ]
+    },
+    {
+        "id": "mqtt_out_esp",
+        "type": "mqtt out",
+        "z": "tab_plantochi_master",
+        "g": "grp_backend",
+        "name": "Enviar MQTT",
+        "topic": "plantochi/ordenes",
+        "qos": "",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "mqtt_azure",
+        "x": 510,
+        "y": 420,
+        "wires": []
+    },
+    {
+        "id": "func_log_accion",
+        "type": "function",
+        "z": "tab_plantochi_master",
+        "g": "grp_backend",
+        "name": "SQL Log Accion",
+        "func": "msg.topic = \"INSERT INTO acciones (accion, valor) VALUES (?, ?)\";\nmsg.payload = [\"RIEGO_DASHBOARD\", \"ACTIVADO\"];\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 520,
+        "y": 480,
+        "wires": [
+            [
+                "mysql_node_log"
+            ]
+        ]
+    },
+    {
+        "id": "mysql_node_log",
+        "type": "mysql",
+        "z": "tab_plantochi_master",
+        "g": "grp_backend",
+        "mydb": "db_config_salonas",
+        "name": "Log DB",
+        "x": 800,
+        "y": 480,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "http_in_status",
+        "type": "http in",
+        "z": "tab_plantochi_master",
+        "g": "grp_api",
+        "name": "",
+        "url": "/api/status",
+        "method": "get",
+        "upload": false,
+        "swaggerDoc": "",
+        "x": 160,
+        "y": 620,
+        "wires": [
+            [
+                "db_get_latest"
+            ]
+        ]
+    },
+    {
+        "id": "db_get_latest",
+        "type": "function",
+        "z": "tab_plantochi_master",
+        "g": "grp_api",
+        "name": "Query Última Lectura",
+        "func": "msg.topic = \"SELECT * FROM lecturas ORDER BY id DESC LIMIT 1\";\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 380,
+        "y": 620,
+        "wires": [
+            [
+                "mysql_node_api"
+            ]
+        ]
+    },
+    {
+        "id": "mysql_node_api",
+        "type": "mysql",
+        "z": "tab_plantochi_master",
+        "g": "grp_api",
+        "mydb": "db_config_salonas",
+        "name": "DB Salonas",
+        "x": 590,
+        "y": 620,
+        "wires": [
+            [
+                "func_format_api"
+            ]
+        ]
+    },
+    {
+        "id": "func_format_api",
+        "type": "function",
+        "z": "tab_plantochi_master",
+        "g": "grp_api",
+        "name": "Formato JSON + CORS",
+        "func": "var data = msg.payload[0] || {}; \nvar mood = \"happy\";\nif (data.nivel_agua === 0) mood = \"dead\";\nelse if (data.suelo > 800) mood = \"thirsty\";\nelse if (data.suelo < 350) mood = \"drowning\";\n\nmsg.payload = {\n    suelo: data.suelo,\n    humedad: data.humedad,\n    temp: data.temperatura,\n    tanque: data.nivel_agua,\n    mood: mood\n};\n\nmsg.headers = {\n    \"Access-Control-Allow-Origin\": \"*\",\n    \"Access-Control-Allow-Methods\": \"GET, POST, OPTIONS\",\n    \"Content-Type\": \"application/json\"\n};\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 800,
+        "y": 620,
+        "wires": [
+            [
+                "http_response_api"
+            ]
+        ]
+    },
+    {
+        "id": "http_response_api",
+        "type": "http response",
+        "z": "tab_plantochi_master",
+        "g": "grp_api",
+        "name": "",
+        "statusCode": "200",
+        "headers": {},
+        "x": 1030,
+        "y": 660,
+        "wires": []
+    },
+    {
+        "id": "http_in_water",
+        "type": "http in",
+        "z": "tab_plantochi_master",
+        "g": "grp_api",
+        "name": "",
+        "url": "/api/water",
+        "method": "post",
+        "upload": false,
+        "swaggerDoc": "",
+        "x": 160,
+        "y": 740,
+        "wires": [
+            [
+                "change_regar_fix",
+                "func_water_log_api",
+                "func_cors_header"
+            ]
+        ]
+    },
+    {
+        "id": "change_regar_fix",
+        "type": "change",
+        "z": "tab_plantochi_master",
+        "g": "grp_api",
+        "name": "Set 'REGAR'",
+        "rules": [
+            {
+                "t": "set",
+                "p": "payload",
+                "pt": "msg",
+                "to": "REGAR",
+                "tot": "str"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 370,
+        "y": 740,
+        "wires": [
+            [
+                "mqtt_out_water_api"
+            ]
+        ]
+    },
+    {
+        "id": "mqtt_out_water_api",
+        "type": "mqtt out",
+        "z": "tab_plantochi_master",
+        "g": "grp_api",
+        "name": "Enviar MQTT",
+        "topic": "plantochi/ordenes",
+        "qos": "",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "mqtt_azure",
+        "x": 570,
+        "y": 740,
+        "wires": []
+    },
+    {
+        "id": "func_cors_header",
+        "type": "function",
+        "z": "tab_plantochi_master",
+        "g": "grp_api",
+        "name": "CORS OK",
+        "func": "msg.payload = { success: true, message: \"Riego iniciado\" };\nmsg.headers = {\n    \"Access-Control-Allow-Origin\": \"*\",\n    \"Access-Control-Allow-Methods\": \"GET, POST, OPTIONS\",\n    \"Content-Type\": \"application/json\"\n};\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 800,
+        "y": 700,
+        "wires": [
+            [
+                "http_response_api"
+            ]
+        ]
+    },
+    {
+        "id": "func_water_log_api",
+        "type": "function",
+        "z": "tab_plantochi_master",
+        "g": "grp_api",
+        "name": "SQL Log Web",
+        "func": "msg.topic = \"INSERT INTO acciones (accion, valor) VALUES (?, ?)\";\nmsg.payload = [\"RIEGO_WEB\", \"REACT_API\"];\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 380,
+        "y": 800,
+        "wires": [
+            [
+                "mysql_node_api"
+            ]
+        ]
+    },
+    {
+        "id": "mqtt_azure",
+        "type": "mqtt-broker",
+        "name": "Azure VM",
+        "broker": "20.163.15.44",
+        "port": "1883",
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "db_config_salonas",
+        "type": "MySQLdatabase",
+        "name": "DB Salonas",
+        "host": "20.163.15.44",
+        "port": "3306",
+        "db": "plantochi",
+        "tz": "",
+        "charset": "UTF8"
+    },
+    {
+        "id": "group_main",
+        "type": "ui_group",
+        "name": "Plantochi Estado",
+        "tab": "tab_ui_home",
+        "order": 1,
+        "disp": true,
+        "width": "6",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "group_stats",
+        "type": "ui_group",
+        "name": "Sensores",
+        "tab": "tab_ui_home",
+        "order": 2,
+        "disp": true,
+        "width": "6",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "group_control",
+        "type": "ui_group",
+        "name": "Control Manual",
+        "tab": "tab_ui_home",
+        "order": 3,
+        "disp": true,
+        "width": "6",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "tab_ui_home",
+        "type": "ui_tab",
+        "name": "Plantochi Home",
+        "icon": "dashboard",
+        "disabled": false,
+        "hidden": false
+    }
+]

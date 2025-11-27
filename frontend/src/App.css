@@ -1,0 +1,185 @@
+/* Fuente pixelada (Google Fonts) */
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+body {
+  margin: 0;
+  background-color: #121212;
+  color: white;
+  font-family: 'Press Start 2P', cursive;
+  /* Evita el scroll horizontal en móviles */
+  overflow-x: hidden; 
+}
+
+.app-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 20px;
+  box-sizing: border-box;
+}
+
+/* --- TARJETA PRINCIPAL --- */
+.plantochi-card {
+  background-color: #2b2b2b;
+  border: 6px solid #ffffff; /* Borde más grueso */
+  padding: 2rem;
+  
+  /* RESPONSIVE: Ocupa el 95% del ancho en móviles, pero se detiene en 700px en PC */
+  width: 95%; 
+  max-width: 700px; 
+  
+  box-shadow: 15px 15px 0px #000000; /* Sombra más grande */
+  text-align: center;
+  position: relative;
+  box-sizing: border-box;
+}
+
+/* --- TÍTULO --- */
+.title {
+  color: #5fda63;
+  text-shadow: 4px 4px #000;
+  margin-bottom: 30px;
+  font-size: 2.5rem; /* Letra mucho más grande en PC */
+  line-height: 1.2;
+}
+
+/* --- PANTALLA VERDE --- */
+.screen {
+  background-color: #8bac0f;
+  border: 6px inset #555; /* Borde más profundo */
+  border-radius: 8px;
+  padding: 30px;
+  margin-bottom: 30px;
+  color: #0f380f;
+  min-height: 350px; /* Pantalla más alta */
+  
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.avatar {
+  width: 200px; /* Planta más grande */
+  height: 200px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  margin-bottom: 20px;
+  filter: drop-shadow(5px 5px 0px rgba(0,0,0,0.2));
+}
+
+.mood-text {
+  font-size: 1.8rem; /* Texto de estado más grande */
+  margin: 15px 0;
+  text-transform: uppercase;
+}
+
+/* --- GRID DE ESTADÍSTICAS --- */
+.stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr; /* Dos columnas */
+  gap: 20px;
+  width: 100%;
+  margin-top: 20px;
+  font-size: 1rem; /* Texto más legible */
+  line-height: 1.6;
+}
+
+.stat-item {
+  border-top: 3px dashed #0f380f;
+  padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+/* --- BOTÓN --- */
+.btn-water {
+  background-color: #3498db;
+  color: white;
+  font-family: inherit;
+  font-size: 1.5rem; /* Botón gigante */
+  padding: 20px;
+  width: 100%;
+  border: 6px solid white;
+  cursor: pointer;
+  box-shadow: 8px 8px 0px #000;
+  transition: all 0.1s;
+  text-transform: uppercase;
+}
+
+.btn-water:active {
+  transform: translate(4px, 4px);
+  box-shadow: 4px 4px 0px #000;
+}
+
+.btn-water:disabled {
+  background-color: #555;
+  cursor: not-allowed;
+  border-color: #777;
+}
+
+.alert-msg {
+  color: #ff5555;
+  margin-top: 20px;
+  font-size: 1rem;
+  animation: blink 1s infinite;
+  background: rgba(0,0,0,0.5);
+  padding: 10px;
+  border-radius: 5px;
+}
+
+.loading-text {
+  font-size: 1.5rem;
+  animation: blink 1s infinite;
+}
+
+@keyframes blink {
+  50% { opacity: 0.3; }
+}
+
+/* =========================================
+   📱 MODO MÓVIL (Pantallas < 600px)
+   ========================================= */
+@media (max-width: 600px) {
+  .plantochi-card {
+    padding: 1rem; /* Menos relleno para aprovechar espacio */
+    width: 100%;   /* Ocupar todo el ancho */
+    border-width: 4px;
+    box-shadow: 8px 8px 0px #000;
+  }
+
+  .title {
+    font-size: 1.8rem; /* Título un poco más chico para que quepa */
+    margin-bottom: 20px;
+  }
+
+  .screen {
+    padding: 15px;
+    min-height: 250px;
+  }
+
+  .avatar {
+    width: 140px;
+    height: 140px;
+  }
+
+  .mood-text {
+    font-size: 1.4rem;
+  }
+
+  /* En móviles muy chicos, ponemos las estadísticas en una sola columna */
+  .stats-grid {
+    gap: 10px;
+    font-size: 0.8rem; /* Letra un poco más chica */
+  }
+
+  .btn-water {
+    font-size: 1.2rem;
+    padding: 15px;
+    border-width: 4px;
+  }
+}
