@@ -2,7 +2,7 @@
 
 **Plantochi** es un sistema IoT Full-Stack que monitorea la salud de una planta y permite su riego automático o manual a través de una interfaz web estilo Pixel Art. El sistema gestiona sensores de humedad, temperatura y nivel de agua, integrando hardware, servicios en la nube y una aplicación web reactiva.
 
-![Circuito](docs/circuit_diagram.png)
+![Circuito](docs/circuit_image.png)
 
 ## Características
 
@@ -51,5 +51,6 @@
 
 
 ----------------------------------------------------------------------------------------------------------
+
 
 Desarrollado por [Salonas](https://github.com/salonas) y [Venjy](https://github.com/Venjyy) - 2025 
